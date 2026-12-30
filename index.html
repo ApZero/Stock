@@ -78,11 +78,11 @@ const cols=r=>[r.c?.fac??'',r.c?.nombre??'',fmt(r.c?.f),r.qc??'',fmt(r.v?.f),r.q
 const HEAD=['Factura','Nombre','Fecha','#','Fecha','#','Cliente','OT','Factura','Estado','Días'];
 function render(){const F=filas(),q=norm($('q').value),tot=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0),m=tot(S.M,'q');
  $('info').textContent=`Compras ${tot(S.C,'qty')} · Ventas ${tot(S.V,'qty')} · Unidas ${m} · Compras sin venta ${tot(S.C,'qty')-m} · Ventas sin compra ${tot(S.V,'qty')-m}`;
- $('t').innerHTML='<thead><tr class="g"><th></th><th colspan="4">COMPRAS</th><th colspan="5" class="v vi">VENTAS</th><th colspan="2"></th></tr><tr><th></th>'+HEAD.map((x,i)=>`<th class="${i>3&&i<9?'v':''}${i==4?' vi':''}">${x}</th>`).join('')+'</tr></thead>'+F.filter(r=>(filtro=='todo'||r.tier==filtro)&&(!q||norm(cols(r).join(' ')).includes(q)||cols(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()))).map(r=>{
+ $('t').innerHTML='<thead><tr class="g"><th></th><th colspan="4">COMPRAS</th><th colspan="5" class="v vi">VENTAS</th><th colspan="2"></th></tr><tr><th></th>'+HEAD.map((x,i)=>`<th class="${i>3&&i<9?'v':''}${i==4?' vi':''}">${x}</th>`).join('')+'</tr></thead>'+F.filter(r=>(filtro=='todo'||r.tier==filtro||filtro=='pend'&&!(r.c&&r.v))&&(!q||norm(cols(r).join(' ')).includes(q)||cols(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()))).map(r=>{
   const btn=r.i!=null?`<button onclick="soltar(${r.i})">Separar par</button>`:r.c?`<button onclick="sel('c','${r.c.id}')">Elegir</button><button onclick="abrir('${r.c.id}')">Dividir</button>`:`<button onclick="sel('v','${r.v.id}')">Elegir</button>`;
   const s=r.i==null&&(r.c?r.c.id==selC:r.v.id==selV);
   return`<tr class="${r.tier}${s?' sel':''}"><td>${btn}</td>${cols(r).map((x,i)=>`<td class="${i==1?'n':i==4?'vi':''}">${esc(x)}</td>`).join('')}</tr>`}).join('');
- $('nav').innerHTML=[['todo','Todo'],['ot','OT'],['nom','Nombre'],['man','Manual'],['sc','Sin venta'],['sv','Sin compra']].map(([k,n])=>`<button class="${k==filtro?'on':''}" onclick="filtro='${k}';render()">${n}</button>`).join('')}
+ $('nav').innerHTML=[['todo','Todo'],['ot','OT'],['nom','Nombre'],['man','Manual'],['pend','Pendientes'],['sc','Sin venta'],['sv','Sin compra']].map(([k,n])=>`<button class="${k==filtro?'on':''}" onclick="filtro='${k}';render()">${n}</button>`).join('')}
 function sel(k,id){if(k=='c')selC=selC==id?null:id;else selV=selV==id?null:id;render()}
 function join(){const c=S.C.find(x=>x.id==selC),v=S.V.find(x=>x.id==selV);if(!c||!v)return alert('Elegí una compra y una venta sin unir.');
  const q=Math.min(resto('c',c),resto('v',v));if(q>0){S.M.push({c:c.id,v:v.id,q,tier:'man'});S.B=S.B.filter(x=>x!=c.id+'|'+v.id)}selC=selV=null;guardar();render()}
