@@ -6,17 +6,18 @@ body{margin:0;background:#f6f0e1;color:#33291f;font:13px Inter,sans-serif;paddin
 header{padding:12px;background:#a9502f;color:#fff}h1{margin:0 0 8px;font:600 20px Fraunces,serif}
 button,input,.f{font:inherit;padding:6px 10px;border:1px solid #7a7a3a;border-radius:6px;background:#fffaf0;color:#33291f;margin:2px}
 .wrap{overflow:auto;max-height:70vh}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cdbf9f;padding:4px 6px;vertical-align:top}
-th{position:sticky;top:0;background:#7a7a3a;color:#fff}.ot{background:#bfe0a8}.nom{background:#f6c3bb}.man{background:#f0d58c}.sel{outline:3px solid #a9502f}
+thead{position:sticky;top:0}th{background:#a9502f;color:#fff}th.v{background:#5c6330}.g th{font-size:15px;letter-spacing:2px}td.vi,th.vi{border-left:8px solid #33291f}fieldset label{display:block}.ot{background:#bfe0a8}.nom{background:#f6c3bb}.man{background:#f0d58c}.sel{outline:3px solid #a9502f}
 td.n{min-width:180px}#info{padding:8px 12px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fffaf0;border-top:2px solid #a9502f;overflow:auto}nav button{flex:1;white-space:nowrap}nav .on{background:#a9502f;color:#fff}
 dialog{width:min(90vw,500px)}textarea{width:100%;height:180px}
 </style>
 <header><h1>Comparación Mantenimientos</h1>
-<label class="f">Importar Excel <input type="file" id="file" accept=".xlsx,.xls"></label>
+<label class="f">Archivo Compras <input type="file" id="fc" accept=".xlsx,.xls"></label><label class="f">Archivo Ventas <input type="file" id="fv" accept=".xlsx,.xls"></label><label class="f">Archivo combinado <input type="file" id="file" accept=".xlsx,.xls"></label>
 <label class="f">Máx. días <input id="dias" type="number" value="120" style="width:60px"></label>
 <button onclick="rematch()">Comparar</button><button onclick="join()">Unir selección</button><button onclick="exportar()">Exportar Excel</button><button onclick="backup()">Respaldo</button><label class="f">Restaurar <input type="file" id="rest" accept=".json"></label>
 <input id="q" placeholder="Buscar…" oninput="render()"></header>
 <div id="info"></div><div class="wrap"><table id="t"></table></div><nav id="nav"></nav>
+<dialog id="map"><label>Hoja <select id="hoja" onchange="detectar()"></select></label> <label>Fila de encabezados <input id="cab" type="number" min="1" style="width:60px" onchange="columnas()"></label><div id="campos"></div><button onclick="importar()">Importar</button><button onclick="$('map').close()">Cancelar</button></dialog>
 <dialog id="dlg"><p>Una línea por persona: <b>Nombre (OT); cantidad</b>. Sin cantidad = 1.</p><textarea id="lista"></textarea><button onclick="split()">Separar y comparar</button><button onclick="dlg.close()">Cancelar</button></dialog>
 <script>
 const $=id=>document.getElementById(id),KEY='compman';
@@ -32,7 +33,7 @@ const norm=s=>txt(s).toLowerCase().replace(/ae/g,'a').replace(/oe/g,'o').replace
 const toks=s=>norm(s).split(/[^a-z]+/).filter(t=>t.length>2);
 function igual(a,b){if(a==b)return true;if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
  let i=0;while(a[i]==b[i])i++;const l=a.length,k=b.length;return a.slice(i+(l>=k))==b.slice(i+(k>=l))}
-function personas(v){const out=[];for(const c of v.cliente.split(' / ')){const[ap,no]=c.split(',');if(no&&!/sin nombre/i.test(c))out.push({ap:toks(ap),no:toks(no)})}
+function personas(v){const out=[];for(const c of v.cliente.split(' / ')){const[ap,no]=c.split(',');if(/sin nombre/i.test(c))continue;if(no)out.push({ap:toks(ap),no:toks(no)});else{const t=toks(c);if(t.length>1)out.push({ap:t.slice(-1),no:t.slice(0,-1)})}}
  for(const p of v.ot.split(/[•\/]/)){if(/\d|debía/i.test(p))continue;const t=toks(p);if(t.length>1)out.push({ap:t.slice(-1),no:t.slice(0,-1)})}
  for(const p of v.ot.split('•').slice(1)){const t=toks(p.replace(/\(.*?\)/g,''));if(t.length>1)out.push({ap:t.slice(-1),no:t.slice(0,-1)})}return out}
 function nombreOk(c,v){const segs=c.nombre.split(/[,•>+\n()]|\s\/\s|\)/).map(toks);
@@ -46,13 +47,28 @@ function rematch(){S.dias=+$('dias').value||0;S.M=S.M.filter(m=>m.tier=='man');c
   const tier=o.some(x=>co.includes(x))?'ot':nombreOk(c,v)?'nom':null;if(tier)cand.push({c,v,tier,d:d==null?1e9:Math.abs(d)})}}
  cand.sort((a,b)=>(a.tier!='ot')-(b.tier!='ot')||a.d-b.d);
  for(const{c,v,tier}of cand){const q=Math.min(resto('c',c),resto('v',v));if(q>0)S.M.push({c:c.id,v:v.id,q,tier})}guardar();render()}
-function importar(wb){const R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
- const h=R.findIndex(r=>txt(r[0])=='Factura');if(h<0)return alert('No encuentro la fila de encabezados (Factura, Nombre, Fecha, #…)');
- const C=[],V=[],por={};R.slice(h+1).forEach((r,i)=>{
-  if(r.slice(0,4).some(x=>txt(x)))C.push({id:'c'+i,fac:txt(r[0]),nombre:txt(r[1]),f:fecha(r[2]),qty:Number(r[3])||0});
-  if(r.slice(4,9).some(x=>txt(x))){const v={id:'v'+i,f:fecha(r[4]),qty:Number(r[5])||0,cliente:txt(r[6]),ot:txt(r[7]),fac:txt(r[8])},p=v.fac&&por[v.fac];
-   if(!p){V.push(v);if(v.fac)por[v.fac]=v}else{p.qty+=v.qty;for(const k of['cliente','ot'])if(v[k]&&!p[k].includes(v[k]))p[k]+=(p[k]?' / ':'')+v[k]}}});
- S={C,V,M:[],B:[],dias:+$('dias').value};rematch()}
+const CAMPOS={C:{fac:['Factura',/factura/i],nombre:['Nombre',/nombre|proveedor|descrip/i],f:['Fecha',/fecha/i],qty:['Cantidad (#)',/^#$|cant/i]},
+ V:{f:['Fecha',/fecha/i],qty:['Cantidad (#)',/^#$|cant/i],cliente:['Cliente',/cliente|nombre/i],ot:['OT',/^ot\b|orden/i],fac:['Factura',/factura/i]}};
+let imp=null;
+const hoja=()=>XLSX.utils.sheet_to_json(imp.wb.Sheets[$('hoja').value],{header:1,raw:true,defval:''});
+async function abrirImp(e,lados){const f=e.target.files[0];e.target.value='';if(!f)return;imp={wb:XLSX.read(await f.arrayBuffer()),lados};
+ $('hoja').innerHTML=imp.wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');detectar();$('map').showModal()}
+function detectar(){const i=hoja().slice(0,20).findIndex(r=>r.some(x=>/fecha/i.test(x)));$('cab').value=Math.max(i,0)+1;columnas()}
+function columnas(){const h=hoja()[$('cab').value-1]||[],n=Math.max(0,...hoja().slice(0,50).map(r=>r.length));
+ $('campos').innerHTML=imp.lados.map(k=>`<fieldset><legend>${k=='C'?'Compras':'Ventas'}</legend>${Object.entries(CAMPOS[k]).map(([c,[nom,re]])=>{
+  const ok=[...Array(n).keys()].filter(i=>re.test(txt(h[i]))),g=(imp.lados.length>1&&k=='V'?ok.at(-1):ok[0])??-1;
+  return`<label>${nom} <select id="${k}_${c}"><option value="-1">—</option>${[...Array(n).keys()].map(i=>`<option value="${i}"${i==g?' selected':''}>${XLSX.utils.encode_col(i)} · ${esc(h[i])}</option>`).join('')}</select></label>`}).join('')}</fieldset>`).join('')}
+function leer(R,k,col){const out=[],por={},cual=k.toLowerCase(),t=Date.now();R.forEach((r,i)=>{const g=c=>col[c]<0?'':r[col[c]]??'';
+  if(!Object.keys(col).some(c=>txt(g(c))))return;
+  const x={id:cual+t+'_'+i,fac:txt(g('fac')),f:fecha(g('f')),qty:col.qty<0?1:Number(g('qty'))||0};
+  if(k=='C'){x.nombre=txt(g('nombre'));out.push(x);return}
+  x.cliente=txt(g('cliente'));x.ot=txt(g('ot'));const p=x.fac&&por[x.fac];
+  if(!p){out.push(x);if(x.fac)por[x.fac]=x}else{p.qty+=x.qty;for(const y of['cliente','ot'])if(x[y]&&!p[y].includes(x[y]))p[y]+=(p[y]?' / ':'')+x[y]}});return out}
+function importar(){const R=hoja().slice(+$('cab').value),nuevo={};
+ for(const k of imp.lados){const col={};for(const c in CAMPOS[k])col[c]=+$(k+'_'+c).value;
+  if(col[k=='C'?'nombre':'cliente']<0||col.f<0)return alert('Elegí al menos las columnas de nombre/cliente y fecha.');nuevo[k]=leer(R,k,col)}
+ if(imp.lados.some(k=>S[k].length)&&!confirm('¿Reemplazar esos datos? Se pierden las uniones manuales.'))return;
+ Object.assign(S,nuevo,{M:[],B:[]});$('map').close();rematch()}
 function filas(){const F=S.M.map((m,i)=>({c:S.C.find(x=>x.id==m.c),v:S.V.find(x=>x.id==m.v),qc:m.q,qv:m.q,tier:m.tier,i}));
  for(const c of S.C){const q=resto('c',c);if(q>0||!c.qty&&!usado('c',c.id))F.push({c,qc:q,tier:'sc'})}
  for(const v of S.V){const q=resto('v',v);if(q>0||!v.qty&&!usado('v',v.id))F.push({v,qv:q,tier:'sv'})}
@@ -62,10 +78,10 @@ const cols=r=>[r.c?.fac??'',r.c?.nombre??'',fmt(r.c?.f),r.qc??'',fmt(r.v?.f),r.q
 const HEAD=['Factura','Nombre','Fecha','#','Fecha','#','Cliente','OT','Factura','Estado','Días'];
 function render(){const F=filas(),q=norm($('q').value),tot=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0),m=tot(S.M,'q');
  $('info').textContent=`Compras ${tot(S.C,'qty')} · Ventas ${tot(S.V,'qty')} · Unidas ${m} · Compras sin venta ${tot(S.C,'qty')-m} · Ventas sin compra ${tot(S.V,'qty')-m}`;
- $('t').innerHTML='<tr><th></th>'+HEAD.map(x=>`<th>${x}</th>`).join('')+'</tr>'+F.filter(r=>(filtro=='todo'||r.tier==filtro)&&(!q||norm(cols(r).join(' ')).includes(q)||cols(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()))).map(r=>{
+ $('t').innerHTML='<thead><tr class="g"><th></th><th colspan="4">COMPRAS</th><th colspan="5" class="v vi">VENTAS</th><th colspan="2"></th></tr><tr><th></th>'+HEAD.map((x,i)=>`<th class="${i>3&&i<9?'v':''}${i==4?' vi':''}">${x}</th>`).join('')+'</tr></thead>'+F.filter(r=>(filtro=='todo'||r.tier==filtro)&&(!q||norm(cols(r).join(' ')).includes(q)||cols(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()))).map(r=>{
   const btn=r.i!=null?`<button onclick="soltar(${r.i})">Separar par</button>`:r.c?`<button onclick="sel('c','${r.c.id}')">Elegir</button><button onclick="abrir('${r.c.id}')">Dividir</button>`:`<button onclick="sel('v','${r.v.id}')">Elegir</button>`;
   const s=r.i==null&&(r.c?r.c.id==selC:r.v.id==selV);
-  return`<tr class="${r.tier}${s?' sel':''}"><td>${btn}</td>${cols(r).map((x,i)=>`<td class="${i==1?'n':''}">${esc(x)}</td>`).join('')}</tr>`}).join('');
+  return`<tr class="${r.tier}${s?' sel':''}"><td>${btn}</td>${cols(r).map((x,i)=>`<td class="${i==1?'n':i==4?'vi':''}">${esc(x)}</td>`).join('')}</tr>`}).join('');
  $('nav').innerHTML=[['todo','Todo'],['ot','OT'],['nom','Nombre'],['man','Manual'],['sc','Sin venta'],['sv','Sin compra']].map(([k,n])=>`<button class="${k==filtro?'on':''}" onclick="filtro='${k}';render()">${n}</button>`).join('')}
 function sel(k,id){if(k=='c')selC=selC==id?null:id;else selV=selV==id?null:id;render()}
 function join(){const c=S.C.find(x=>x.id==selC),v=S.V.find(x=>x.id==selV);if(!c||!v)return alert('Elegí una compra y una venta sin unir.');
@@ -83,8 +99,10 @@ function exportar(){const F=filas(),ws=XLSX.utils.aoa_to_sheet([['Compra','','',
  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}},{s:{r:0,c:4},e:{r:0,c:8}}];ws['!cols']=[9,45,11,5,11,5,32,28,9,17,6].map(wch=>({wch}));
  const color={ot:'BFE0A8',nom:'F6C3BB',man:'F0D58C'};
  F.forEach((r,i)=>{if(color[r.tier])for(let c=0;c<11;c++){const x=ws[XLSX.utils.encode_cell({r:i+2,c})];if(x)x.s={fill:{fgColor:{rgb:color[r.tier]}}}}});
+ F.concat([0,0]).forEach((_,i)=>{const x=ws[XLSX.utils.encode_cell({r:i,c:4})]||(ws[XLSX.utils.encode_cell({r:i,c:4})]={t:'s',v:''});x.s={...x.s,border:{left:{style:'thick'}}}});
+ for(let r=0;r<2;r++)for(let c=0;c<9;c++){const k=XLSX.utils.encode_cell({r,c}),x=ws[k]||(ws[k]={t:'s',v:''});x.s={...x.s,font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:c<4?'A9502F':'5C6330'}}}}
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Comparación');XLSX.writeFile(wb,'Comparacion_resultado.xlsx')}
-$('file').onchange=async e=>{const f=e.target.files[0];if(f&&(!S.C.length||confirm('¿Reemplazar los datos y uniones actuales?')))importar(XLSX.read(await f.arrayBuffer()));e.target.value=''};
+$('file').onchange=e=>abrirImp(e,['C','V']);$('fc').onchange=e=>abrirImp(e,['C']);$('fv').onchange=e=>abrirImp(e,['V']);
 $('rest').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.C||!d.V)throw 0;S=d;$('dias').value=S.dias;guardar();render()}catch(x){alert('Respaldo no válido.')}e.target.value=''};
 try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}$('dias').value=S.dias;render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
