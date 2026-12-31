@@ -28,7 +28,8 @@ const fmt=d=>d==null?'':new Date(d).toLocaleDateString('es-PY',{timeZone:'UTC',d
 function ots(s){const r=new Set,a=txt(s).toUpperCase();
  for(const m of a.matchAll(/(\d{3,5})-(AU|HG)\s+HASTA\s+(\d{3,5})-\2/g))for(let n=+m[1];n<=+m[3]&&n-m[1]<200;n++)r.add(m[2]+'-'+n);
  for(const m of a.matchAll(/(?<![A-Z0-9])0*(\d{3,5})\s*[-–_ ]?\s*(AU|HG)(?![A-Z])/g))r.add(m[2]+'-'+ +m[1]);
- for(const m of a.matchAll(/(?<![A-Z])(AU|HG)\s*[-–_ ]?\s*0*(\d{3,5})(?!\d|\s*-?\s*(AU|HG))/g))r.add(m[1]+'-'+ +m[2]);return[...new Set([...r].map(x=>x.slice(3)))]}
+ for(const m of a.matchAll(/(?<![A-Z])(AU|HG)\s*[-–_ ]?\s*0*(\d{3,5})(?!\d|\s*-?\s*(AU|HG))/g))r.add(m[1]+'-'+ +m[2]); for(const m of a.matchAll(/(?<![A-Z\d]|\d[.,]|(?:FACT|FACTURA|FAC|FC)\.?\s*(?:N[°º.]*)?\s*)\d{5}(?![A-Z\d]|[.,]\d)/g))r.add('OT-'+ +m[0]);
+ return[...new Set([...r].map(x=>x.slice(3)))]}
 const norm=s=>txt(s).toLowerCase().replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const toks=s=>norm(s).split(/[^a-z]+/).filter(t=>t.length>2);
 function igual(a,b){if(a==b)return true;if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
