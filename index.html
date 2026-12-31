@@ -1,23 +1,32 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparación Mantenimientos</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-body{margin:0;background:#f6f0e1;color:#33291f;font:13px Inter,sans-serif;padding-bottom:70px}
-header{padding:12px;background:#a9502f;color:#fff}h1{margin:0 0 8px;font:600 20px Fraunces,serif}
-button,input,.f{font:inherit;padding:6px 10px;border:1px solid #7a7a3a;border-radius:6px;background:#fffaf0;color:#33291f;margin:2px}
-.wrap{overflow:auto;max-height:70vh}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cdbf9f;padding:4px 6px;vertical-align:top}
-thead{position:sticky;top:0}th{background:#a9502f;color:#fff}th.v{background:#5c6330}.g th{font-size:15px;letter-spacing:2px}td.vi,th.vi{border-left:8px solid #33291f}fieldset label{display:block}.ot{background:#bfe0a8}.nom{background:#f6c3bb}.man{background:#f0d58c}.sel{outline:3px solid #a9502f}
-td.n{min-width:180px}#info{padding:8px 12px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fffaf0;border-top:2px solid #a9502f;overflow:auto}nav button{flex:1;white-space:nowrap}nav .on{background:#a9502f;color:#fff}
-dialog{width:min(90vw,500px)}textarea{width:100%;height:180px}
+body{margin:0;background:#f6f0e1;color:#33291f;font:13px Inter,sans-serif;padding-bottom:60px}
+header{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#fffaf0;border-bottom:3px solid #a9502f}
+h1{margin:0;font:600 16px Fraunces,serif;flex:1}
+button,input,select,textarea{font:inherit;padding:6px 10px;border:1px solid #cdbf9f;border-radius:8px;background:#fffaf0;color:#33291f}
+details{position:relative}summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;background:#a9502f;color:#fff}
+.menu{position:absolute;right:0;top:36px;z-index:20;width:250px;display:grid;gap:4px;padding:10px;background:#fffaf0;border:1px solid #cdbf9f;border-radius:10px;box-shadow:0 8px 24px #0003}
+.menu label{display:block;padding:4px}.menu input[type=file]{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap}#q{flex:1;min-width:120px}
+.wrap{overflow:auto;max-height:calc(100vh - 190px)}table{border-collapse:collapse;width:100%}td,th{border:1px solid #e0d5ba;padding:4px 6px;vertical-align:top}
+thead{position:sticky;top:0}th{background:#a9502f;color:#fff}th.v{background:#5c6330}.g th{font-size:14px;letter-spacing:2px}td.vi,th.vi{border-left:8px solid #33291f}
+.ot{background:#cfe8bd}.nom{background:#f8cfc8}.man{background:#f3dc9c}.cero{color:#887c68}.sel{outline:3px solid #a9502f}.grupo td{background:#33291f;color:#fff;font-weight:600}
+td.n,td.obs{min-width:180px}fieldset label{display:block}#info{padding:0 12px 6px;color:#776a55}
+#unir{position:fixed;bottom:56px;right:10px;background:#a9502f;color:#fff;box-shadow:0 4px 12px #0004}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:#fffaf0;border-top:1px solid #cdbf9f;overflow:auto}nav button{flex:1 0 auto;white-space:nowrap}nav .on{background:#a9502f;color:#fff}
+dialog{width:min(90vw,500px);border:1px solid #cdbf9f;border-radius:12px;background:#fffaf0;color:#33291f}textarea{width:100%;height:160px;box-sizing:border-box}
 </style>
-<header><h1>Comparación Mantenimientos</h1>
-<label class="f">Archivo Compras <input type="file" id="fc" accept=".xlsx,.xls"></label><label class="f">Archivo Ventas <input type="file" id="fv" accept=".xlsx,.xls"></label><label class="f">Archivo combinado <input type="file" id="file" accept=".xlsx,.xls"></label>
-<label class="f">Máx. días <input id="dias" type="number" value="120" style="width:60px"></label>
-<button onclick="rematch()">Comparar</button><button onclick="join()">Unir selección</button><button onclick="exportar()">Exportar Excel</button><button onclick="backup()">Respaldo</button><label class="f">Restaurar <input type="file" id="rest" accept=".json"></label>
-<input id="q" placeholder="Buscar…" oninput="render()"></header>
+<header><h1>Diversión garantizada</h1>
+<details id="menu"><summary>☰ Archivos</summary><div class="menu">
+<label>Compras <input type="file" id="fc" accept=".xlsx,.xls"></label><label>Ventas <input type="file" id="fv" accept=".xlsx,.xls"></label><label>Combinado <input type="file" id="file" accept=".xlsx,.xls"></label>
+<button onclick="exportar()">Exportar Excel</button><button onclick="backup()">Guardar respaldo</button><label>Restaurar respaldo <input type="file" id="rest" accept=".json"></label></div></details></header>
+<div class="bar"><input id="q" placeholder="Buscar…" oninput="render()"><select id="orden" onchange="render()" hidden><option value="fecha">Por fecha</option><option value="grupo">Agrupar por nombre</option></select><label>Máx. días <input id="dias" type="number" value="120" style="width:60px"></label><button onclick="rematch()">Comparar</button></div>
+<button id="unir" onclick="join()" hidden>Unir selección</button>
 <div id="info"></div><div class="wrap"><table id="t"></table></div><nav id="nav"></nav>
 <dialog id="map"><label>Hoja <select id="hoja" onchange="detectar()"></select></label> <label>Fila de encabezados <input id="cab" type="number" min="1" style="width:60px" onchange="columnas()"></label><div id="campos"></div><button onclick="importar()">Importar</button><button onclick="$('map').close()">Cancelar</button></dialog>
+<dialog id="nd"><p><b>Observaciones</b></p><textarea id="obs"></textarea><p>Seguimiento <select id="est"><option value="">—</option><option value="proceso">En proceso</option><option value="completo">Completo</option></select></p><button onclick="guardarNota()">Guardar</button><button onclick="$('nd').close()">Cancelar</button></dialog>
 <dialog id="dlg"><p>Una línea por persona: <b>Nombre (OT); cantidad</b>. Sin cantidad = 1.</p><textarea id="lista"></textarea><button onclick="split()">Separar y comparar</button><button onclick="dlg.close()">Cancelar</button></dialog>
 <script>
 const $=id=>document.getElementById(id),KEY='compman';
@@ -68,22 +77,43 @@ function leer(R,k,col){const out=[],por={},cual=k.toLowerCase(),t=Date.now();R.f
 function importar(){const R=hoja().slice(+$('cab').value),nuevo={};
  for(const k of imp.lados){const col={};for(const c in CAMPOS[k])col[c]=+$(k+'_'+c).value;
   if(col[k=='C'?'nombre':'cliente']<0||col.f<0)return alert('Elegí al menos las columnas de nombre/cliente y fecha.');nuevo[k]=leer(R,k,col)}
- if(imp.lados.some(k=>S[k].length)&&!confirm('¿Reemplazar esos datos? Se pierden las uniones manuales.'))return;
- Object.assign(S,nuevo,{M:[],B:[]});$('map').close();rematch()}
+ if(imp.lados.some(k=>S[k].length)&&!confirm('¿Reemplazar esos datos? Las notas y uniones manuales se conservan si la línea sigue igual. Las divisiones se pierden.'))return;
+ const par=m=>[K(S.C.find(x=>x.id==m.c)),K(S.V.find(x=>x.id==m.v)),m.q],man=S.M.filter(m=>m.tier=='man').map(par);
+ Object.assign(S,nuevo,{M:[],B:[]});
+ for(const[kc,kv,n]of man){const c=S.C.find(x=>K(x)==kc&&resto('c',x)>0),v=S.V.find(x=>K(x)==kv&&resto('v',x)>0);if(c&&v)S.M.push({c:c.id,v:v.id,q:Math.min(n,resto('c',c),resto('v',v)),tier:'man'})}
+ $('map').close();$('menu').open=false;rematch()}
 function filas(){const F=S.M.map((m,i)=>({c:S.C.find(x=>x.id==m.c),v:S.V.find(x=>x.id==m.v),qc:m.q,qv:m.q,tier:m.tier,i}));
- for(const c of S.C){const q=resto('c',c);if(q>0||!c.qty&&!usado('c',c.id))F.push({c,qc:q,tier:'sc'})}
- for(const v of S.V){const q=resto('v',v);if(q>0||!v.qty&&!usado('v',v.id))F.push({v,qv:q,tier:'sv'})}
+ for(const c of S.C){const q=resto('c',c);if(q>0||!c.qty&&!usado('c',c.id))F.push({c,qc:q,tier:q>0?'sc':'cero'})}
+ for(const v of S.V){const q=resto('v',v);if(q>0||!v.qty&&!usado('v',v.id))F.push({v,qv:q,tier:q>0?'sv':'cero'})}
  return F.sort((a,b)=>((b.c||b.v).f||0)-((a.c||a.v).f||0))}
-const EST={ot:'OT',nom:'Nombre',man:'Manual',sc:'Compra sin venta',sv:'Venta sin compra'};
-const cols=r=>[r.c?.fac??'',r.c?.nombre??'',fmt(r.c?.f),r.qc??'',fmt(r.v?.f),r.qv??'',r.v?.cliente??'',r.v?.ot??'',r.v?.fac??'',EST[r.tier],r.c&&r.v?dif(r.c,r.v)??'':''];
-const HEAD=['Factura','Nombre','Fecha','#','Fecha','#','Cliente','OT','Factura','Estado','Días'];
-function render(){const F=filas(),q=norm($('q').value),tot=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0),m=tot(S.M,'q');
- $('info').textContent=`Compras ${tot(S.C,'qty')} · Ventas ${tot(S.V,'qty')} · Unidas ${m} · Compras sin venta ${tot(S.C,'qty')-m} · Ventas sin compra ${tot(S.V,'qty')-m}`;
- $('t').innerHTML='<thead><tr class="g"><th></th><th colspan="4">COMPRAS</th><th colspan="5" class="v vi">VENTAS</th><th colspan="2"></th></tr><tr><th></th>'+HEAD.map((x,i)=>`<th class="${i>3&&i<9?'v':''}${i==4?' vi':''}">${x}</th>`).join('')+'</tr></thead>'+F.filter(r=>(filtro=='todo'||r.tier==filtro||filtro=='pend'&&!(r.c&&r.v))&&(!q||norm(cols(r).join(' ')).includes(q)||cols(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()))).map(r=>{
-  const btn=r.i!=null?`<button onclick="soltar(${r.i})">Separar par</button>`:r.c?`<button onclick="sel('c','${r.c.id}')">Elegir</button><button onclick="abrir('${r.c.id}')">Dividir</button>`:`<button onclick="sel('v','${r.v.id}')">Elegir</button>`;
-  const s=r.i==null&&(r.c?r.c.id==selC:r.v.id==selV);
-  return`<tr class="${r.tier}${s?' sel':''}"><td>${btn}</td>${cols(r).map((x,i)=>`<td class="${i==1?'n':i==4?'vi':''}">${esc(x)}</td>`).join('')}</tr>`}).join('');
- $('nav').innerHTML=[['todo','Todo'],['ot','OT'],['nom','Nombre'],['man','Manual'],['pend','Pendientes'],['sc','Sin venta'],['sv','Sin compra']].map(([k,n])=>`<button class="${k==filtro?'on':''}" onclick="filtro='${k}';render()">${n}</button>`).join('')}
+const K=x=>'cliente'in x?'v:'+(x.fac||[x.f,x.cliente,x.ot].join('~')):'c:'+[x.fac,x.f,x.nombre].join('~');
+const clave=r=>[r.c,r.v].filter(Boolean).map(K).join('|');
+function nota(r){const n=(S.N||{})[clave(r)];if(n)return n;return{est:'',obs:r.c&&r.v?[r.c,r.v].map(x=>S.N?.[K(x)]?.obs).filter(Boolean).join(' / '):''}}
+const SEG={proceso:'En proceso',completo:'Completo'};
+const EST={cero:'Cantidad 0',ot:'OT',nom:'Nombre',man:'Manual',sc:'Compra sin venta',sv:'Venta sin compra'};
+const cols=r=>[r.c?.fac??'',r.c?.nombre??'',fmt(r.c?.f),r.qc??'',fmt(r.v?.f),r.qv??'',r.v?.cliente??'',r.v?.ot??'',r.v?.fac??'',EST[r.tier],r.c&&r.v?dif(r.c,r.v)??'':'',SEG[nota(r).est]||'',nota(r).obs];
+const HEAD=['Factura','Nombre','Fecha','#','Fecha','#','Cliente','OT','Factura','Estado','Días','Seguimiento','Observaciones'];
+const STOP=new Set('visita nuevos ajuste descuento pendiente pend filtros filtro hasta con del debia ser para los las por fact factura sin nombre srl'.split(' '));
+const claves=r=>[...new Set(toks(r.c?r.c.nombre:r.v.cliente+' '+r.v.ot).filter(t=>!STOP.has(t)))];
+function agrupar(L){const idx={};for(const r of L)for(const t of claves(r))(idx[t]=idx[t]||[]).push(r);
+ const orden=Object.keys(idx).filter(t=>idx[t].some(r=>r.c)&&idx[t].some(r=>r.v)).sort((a,b)=>idx[a].length-idx[b].length),de=new Map,G={};
+ for(const t of orden){const l=idx[t].filter(r=>!de.has(r));if(l.some(r=>r.c)&&l.some(r=>r.v)){G[t]=l;l.forEach(r=>de.set(r,t))}}
+ for(const r of L)if(!de.has(r)){const t=orden.find(t=>G[t]&&idx[t].includes(r));if(t)G[t].push(r);else(G['~']=G['~']||[]).push(r)}
+ return Object.keys(G).sort().map(t=>[t=='~'?'Sin coincidencias':t.toUpperCase(),G[t].sort((a,b)=>((b.c||b.v).f||0)-((a.c||a.v).f||0))])}
+const FILTROS={todo:r=>1,ot:r=>r.tier=='ot',nom:r=>r.tier=='nom',man:r=>r.tier=='man',pend:r=>(r.tier=='sc'||r.tier=='sv')&&!nota(r).est,proceso:r=>nota(r).est=='proceso',completo:r=>nota(r).est=='completo',sc:r=>r.tier=='sc',sv:r=>r.tier=='sv',cero:r=>r.tier=='cero'};
+let RS=[],notaDe=null;
+function render(){const F=filas(),q=$('q').value.trim(),tot=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0),m=tot(S.M,'q');
+ $('info').textContent=`Compras ${tot(S.C,'qty')} · Ventas ${tot(S.V,'qty')} · Unidas ${m}`;
+ RS=F.filter(r=>FILTROS[filtro](r)&&(!q||norm(cols(r).join(' ')).includes(norm(q))||cols(r).join(' ').toLowerCase().includes(q.toLowerCase())));
+ $('orden').hidden=filtro!='pend';$('unir').hidden=!(selC&&selV);
+ const fila=r=>{const i=RS.indexOf(r),s=r.c&&r.v?false:r.c?r.c.id==selC:r.v.id==selV;
+  const btn=r.i!=null?`<button onclick="soltar(${r.i})">Separar par</button>`:r.tier=='cero'?'':r.c?`<button onclick="sel('c','${r.c.id}')">Elegir</button> <button onclick="abrir('${r.c.id}')">Dividir</button>`:`<button onclick="sel('v','${r.v.id}')">Elegir</button>`;
+  return`<tr class="${r.tier}${s?' sel':''}"><td>${btn} <button onclick="abrirNota(${i})">Nota</button></td>${cols(r).map((x,j)=>`<td class="${j==1?'n':j==4?'vi':j==12?'obs':''}">${esc(x)}</td>`).join('')}</tr>`};
+ const cuerpo=filtro=='pend'&&$('orden').value=='grupo'?agrupar(RS).map(([n,l])=>`<tr class="grupo"><td colspan="14">${esc(n)}</td></tr>`+l.map(fila).join('')).join(''):RS.map(fila).join('');
+ $('t').innerHTML='<thead><tr class="g"><th></th><th colspan="4">COMPRAS</th><th colspan="5" class="v vi">VENTAS</th><th colspan="4"></th></tr><tr><th></th>'+HEAD.map((x,i)=>`<th class="${i>3&&i<9?'v':''}${i==4?' vi':''}">${x}</th>`).join('')+'</tr></thead>'+cuerpo;
+ $('nav').innerHTML=Object.entries({todo:'Todo',pend:'Pendientes',proceso:'En proceso',completo:'Completos',ot:'OT',nom:'Nombre',man:'Manual',sc:'Sin venta',sv:'Sin compra',cero:'Cero'}).map(([k,n])=>`<button class="${k==filtro?'on':''}" onclick="filtro='${k}';render()">${n} ${F.filter(FILTROS[k]).length}</button>`).join('')}
+function abrirNota(i){notaDe=RS[i];const n=nota(notaDe);$('obs').value=n.obs;$('est').value=n.est;$('nd').showModal()}
+function guardarNota(){(S.N=S.N||{})[clave(notaDe)]={obs:$('obs').value.trim(),est:$('est').value};$('nd').close();guardar();render()}
 function sel(k,id){if(k=='c')selC=selC==id?null:id;else selV=selV==id?null:id;render()}
 function join(){const c=S.C.find(x=>x.id==selC),v=S.V.find(x=>x.id==selV);if(!c||!v)return alert('Elegí una compra y una venta sin unir.');
  const q=Math.min(resto('c',c),resto('v',v));if(q>0){S.M.push({c:c.id,v:v.id,q,tier:'man'});S.B=S.B.filter(x=>x!=c.id+'|'+v.id)}selC=selV=null;guardar();render()}
@@ -97,9 +127,9 @@ function bajar(){const a=document.createElement('a');a.href=URL.createObjectURL(
 const backup=()=>S.C.length?bajar():alert('No hay datos.');
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));const d=new Date().toDateString();if(S.C.length&&localStorage.getItem(KEY+'d')!=d){localStorage.setItem(KEY+'d',d);bajar()}}catch(e){alert('No se pudo guardar en el navegador.')}}
 function exportar(){const F=filas(),ws=XLSX.utils.aoa_to_sheet([['Compra','','','','Venta'],HEAD,...F.map(cols)]);
- ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}},{s:{r:0,c:4},e:{r:0,c:8}}];ws['!cols']=[9,45,11,5,11,5,32,28,9,17,6].map(wch=>({wch}));
+ ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}},{s:{r:0,c:4},e:{r:0,c:8}}];ws['!cols']=[9,45,11,5,11,5,32,28,9,17,6,13,50].map(wch=>({wch}));
  const color={ot:'BFE0A8',nom:'F6C3BB',man:'F0D58C'};
- F.forEach((r,i)=>{if(color[r.tier])for(let c=0;c<11;c++){const x=ws[XLSX.utils.encode_cell({r:i+2,c})];if(x)x.s={fill:{fgColor:{rgb:color[r.tier]}}}}});
+ F.forEach((r,i)=>{if(color[r.tier])for(let c=0;c<13;c++){const x=ws[XLSX.utils.encode_cell({r:i+2,c})];if(x)x.s={fill:{fgColor:{rgb:color[r.tier]}}}}});
  F.concat([0,0]).forEach((_,i)=>{const x=ws[XLSX.utils.encode_cell({r:i,c:4})]||(ws[XLSX.utils.encode_cell({r:i,c:4})]={t:'s',v:''});x.s={...x.s,border:{left:{style:'thick'}}}});
  for(let r=0;r<2;r++)for(let c=0;c<9;c++){const k=XLSX.utils.encode_cell({r,c}),x=ws[k]||(ws[k]={t:'s',v:''});x.s={...x.s,font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:c<4?'A9502F':'5C6330'}}}}
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Comparación');XLSX.writeFile(wb,'Comparacion_resultado.xlsx')}
